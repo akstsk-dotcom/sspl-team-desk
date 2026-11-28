@@ -119,7 +119,7 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:10px 0 30px}
   <div id="pUpdate" class="hide"><div class="banner hide" id="ubanner"><div class="ico red" style="margin:0">&#9888;</div><div style="flex:1"><b id="ubt"></b><small id="ubs"></small></div></div>
    <div class="card"><label id="elab">Employee</label><select id="emp"></select><div style="margin-top:12px"><label>Report for date</label><input type="date" id="rdate"><small id="rdatehint" style="display:block;color:var(--mu);margin-top:4px"></small></div></div>
    <div class="tasks" id="tasks"></div>
-   <div style="margin-top:12px"><button class="ghost" id="addt" type="button" style="width:100%;border-style:dashed">+ Add task</button></div>
+   <div style="margin-top:12px"><button class="ghost" id="addt" type="button" style="width:100%;border-style:dashed">+ Add new task (not listed)</button></div>
    <div class="card" style="margin-top:14px"><button class="pri" id="send" style="width:100%">Submit today's update</button><div id="smsg"></div></div></div>
   <div id="pMine" class="hide"><div id="mineLists"></div></div>
   <div id="pFollow" class="hide"><div class="card" style="padding:14px 16px"><b>Your checking list</b><div style="color:var(--mu);font-size:13px;margin-top:2px">Tasks where you are the checker: whom to ask, and by when. Ask before the due date.</div><div style="margin-top:10px"><button class="ghost" id="fref">Refresh</button></div></div><div id="followLists"></div></div>
@@ -279,8 +279,9 @@ function addExtra(){
   if(!$('emp').value)return;
   const key='EXTRA#'+(++XN),st=STATE[key]={status:'Done',fields:{},note:'',name:'',extra:true};
   const c=document.createElement('div');c.className='task';c.dataset.s='Done';
-  const h=document.createElement('h3');h.textContent='Extra task';const sm=document.createElement('small');sm.textContent='Added by you today';c.append(h,sm);
+  const h=document.createElement('h3');h.textContent='New task (not listed)';const sm=document.createElement('small');sm.textContent='Added by you today';c.append(h,sm);
   const nm=document.createElement('input');nm.placeholder='What task did you do?';nm.maxLength=120;nm.style.margin='10px 0 0';nm.oninput=()=>st.name=nm.value;c.appendChild(nm);
+  const ab=document.createElement('input');ab.placeholder='Assigned by (who gave you this task)';ab.maxLength=80;ab.style.margin='8px 0 0';ab.oninput=()=>{if(ab.value==='')delete st.fields['Assigned by'];else st.fields['Assigned by']=ab.value};c.appendChild(ab);
   const seg=document.createElement('div');seg.className='seg';const bs=[];
   [['Done','d'],['Pending','p']].forEach((x,i)=>{const b=document.createElement('button');b.type='button';b.className=x[1]+(i===0?' on':'');b.textContent=x[0];
     b.onclick=()=>{bs.forEach(y=>y.classList.remove('on'));b.classList.add('on');st.status=x[0];c.dataset.s=x[0]};bs.push(b);seg.appendChild(b)});c.appendChild(seg);
