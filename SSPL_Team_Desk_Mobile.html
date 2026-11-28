@@ -109,7 +109,6 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:10px 0 30px}
    <button data-tab="fol">Follow-ups<span class="bd z" id="bdF">0</span></button>
    <button data-tab="adm" class="hide" id="tAdm">Admin</button>
    <button data-tab="rem" class="hide" id="tRem">Reminders</button>
-   <button data-tab="wb" class="hide" id="tWb">Screen time</button>
    <button id="out">Sign out</button>
   </div>
   <div id="pHome">
@@ -131,10 +130,7 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:10px 0 30px}
    <div class="card"><label>Output by person for the selected date (billing team, checking, entries)</label><div style="overflow-x:auto"><table id="rep"></table></div></div>
    <div class="card"><label>Receiving copies this month</label><div id="recv"></div></div>
    <div class="card"><label>Approval queue: tap Open, then press send in WhatsApp yourself</label><div id="queue"></div></div></div>
-   <div id="pWb" class="hide"><div class="card"><div style="font-weight:700">Phone use during work hours</div><div style="color:var(--mu);font-size:13px;margin:2px 0 10px">Shared by staff through the SSPL Screen Time app, only after they agree. Only work-hour minutes by category are received, never messages, calls or off-hours use.</div><button class="ghost" id="wref">Refresh</button><div id="wsum" style="margin-top:10px"></div></div>
-   <div class="card"><label>Tap a name for the last 7 days</label><div style="overflow-x:auto"><table id="wtab"></table></div></div>
-   <div class="card hide" id="wdet"></div></div>
- <div id="pRem" class="hide"><div class="card"><button class="ghost" id="rref">Refresh</button><div id="rsum" style="margin-top:10px"></div></div>
+   <div id="pRem" class="hide"><div class="card"><button class="ghost" id="rref">Refresh</button><div id="rsum" style="margin-top:10px"></div></div>
    <div class="card"><label>Due today - who does it and who checks</label><table id="rtoday"></table></div>
    <div class="card"><label>Upcoming reminders (next 14 days)</label><div style="overflow-x:auto"><table id="rup"></table></div></div>
    <div class="card"><label>Daily tasks (every day except Sunday)</label><table id="rdaily"></table></div></div>
@@ -323,17 +319,17 @@ async function login(){
     if(!r.ok){note($('lmsg'),r.error||'Could not sign in','err');return}
     DATA=r;IS_ADMIN=r.role==='admin';try{sessionStorage.setItem('sspl_u',UN);sessionStorage.setItem('sspl_pw',PW)}catch(e){}
     $('login').classList.add('hide');$('app').classList.remove('hide');
-    $('tAdm').classList.toggle('hide',!IS_ADMIN);$('tRem').classList.toggle('hide',!IS_ADMIN);$('tWb').classList.toggle('hide',!IS_ADMIN);
+    $('tAdm').classList.toggle('hide',!IS_ADMIN);$('tRem').classList.toggle('hide',!IS_ADMIN);
     $('hsub').textContent='Signed in as '+r.me+'. Daily report by 8 pm (or 10 am next day).';
     buildEmp();tab('home');await loadDesk(true);
   }catch(e){note($('lmsg'),'No connection. Check internet and try again.','err')}
   finally{$('go').disabled=false}
 }
 function tab(a){
-  const map={home:'pHome',upd:'pUpdate',mine:'pMine',fol:'pFollow',adm:'pAdmin',rem:'pRem',wb:'pWb'};
+  const map={home:'pHome',upd:'pUpdate',mine:'pMine',fol:'pFollow',adm:'pAdmin',rem:'pRem'};
   Object.keys(map).forEach(k=>$(map[k]).classList.toggle('hide',k!==a));
   document.querySelectorAll('#nav button[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===a));
-  if(a==='adm')loadAdmin();if(a==='rem')loadRem();if(a==='wb')loadWb();if(a==='home'||a==='mine'||a==='fol')loadDesk(false);
+  if(a==='adm')loadAdmin();if(a==='rem')loadRem();if(a==='home'||a==='mine'||a==='fol')loadDesk(false);
   window.scrollTo({top:0,behavior:'smooth'});
 }
 async function loadDesk(first){
@@ -452,33 +448,11 @@ let DEF=null;
 })();
 document.addEventListener('click',function f(){try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}},{once:true});
 
-/* ---- screen time (admin) ---- */
-const fmtM=m=>m?(m>=60?Math.floor(m/60)+'h ':'')+String(m%60).padStart(m>=60?2:1,'0')+'m':'0m';
-function topCat(c){const k=Object.keys(c||{}).sort((a,b)=>c[b]-c[a])[0];return k?k+' '+fmtM(c[k]):''}
-function catList(c){return Object.keys(c||{}).sort((a,b)=>c[b]-c[a]).map(k=>k+' '+fmtM(c[k])).join(', ')}
-async function loadWb(){
-  const r=await api('wbAdmin',{days:7});if(!r.ok){note($('wsum'),r.error||'Failed','err');return}
-  const P=r.people,on=P.filter(p=>p.status==='AGREED');
-  $('wsum').innerHTML='';const ch=el('div','chips');[r.today,'Work hours '+r.cfg.start+' - '+r.cfg.end,on.length+' sharing',(P.length-on.length)+' not sharing'].forEach(t=>ch.append(el('span','chip',t)));$('wsum').append(ch);
-  const T=$('wtab');T.innerHTML='';const hr=el('tr');['Employee','Status','Today','Avg / day','Top use','Last synced'].forEach(h=>hr.append(el('th','',h)));T.append(hr);
-  P.forEach(p=>{const td=p.days.find(d=>d.date===r.today),avg=p.days.length?Math.round(p.days.reduce((a,d)=>a+d.work,0)/p.days.length):0,ref=td||p.days[0];
-    const st=p.status==='AGREED'?'Sharing':p.status==='WITHDRAWN'?'Stopped':'Not joined';
-    const tr=el('tr');[p.name,st,td?fmtM(td.work):'-',p.days.length?fmtM(avg):'-',ref?topCat(ref.cats)||'-':'-',p.days[0]?p.days[0].synced:'-'].forEach((v,i)=>{const c=el('td','',v);if(i===1)c.style.color=st==='Sharing'?'var(--ok)':'var(--bad)';tr.append(c)});
-    tr.style.cursor='pointer';tr.onclick=()=>wbDetail(p);T.append(tr)});
-}
-function wbDetail(p){
-  const h=$('wdet');h.classList.remove('hide');h.innerHTML='';h.append(el('label','',p.name+' - last 7 days'));
-  if(p.status!=='AGREED')h.append(el('div','msg err',p.status==='WITHDRAWN'?'This person stopped sharing.':'This person has not installed the app yet.'));
-  const T=el('table'),hr=el('tr');['Date','Work-hours use','Screen-ons','Where the time went'].forEach(x=>hr.append(el('th','',x)));T.append(hr);
-  if(!p.days.length){const tr=el('tr'),td=el('td','','No data yet.');td.colSpan=4;tr.append(td);T.append(tr)}
-  p.days.forEach(d=>{const tr=el('tr');[d.date,fmtM(d.work),String(d.ons),catList(d.cats)||'-'].forEach(v=>tr.append(el('td','',v)));T.append(tr)});
-  const w=el('div');w.style.overflowX='auto';w.append(T);h.append(w);h.scrollIntoView({behavior:'smooth',block:'nearest'});
-}
 /* ---- wiring ---- */
 $('go').onclick=login;$('un').onkeydown=$('pw').onkeydown=e=>{if(e.key==='Enter')login()};
 $('send').onclick=async()=>{await send();loadDesk(false)};$('addt').onclick=addExtra;
 document.querySelectorAll('#nav button[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
-$('rref').onclick=loadRem;$('wref').onclick=loadWb;$('ref').onclick=loadAdmin;$('fref').onclick=()=>loadDesk(false);
+$('rref').onclick=loadRem;$('ref').onclick=loadAdmin;$('fref').onclick=()=>loadDesk(false);
 $('out').onclick=()=>{try{sessionStorage.removeItem('sspl_pw');sessionStorage.removeItem('sspl_u')}catch(e){};location.reload()};
 try{const s=sessionStorage.getItem('sspl_pw'),u=sessionStorage.getItem('sspl_u');if(s&&u){$('un').value=u;$('pw').value=s;login()}}catch(e){}
 
