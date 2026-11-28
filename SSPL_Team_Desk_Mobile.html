@@ -157,9 +157,54 @@ ping();setInterval(ping,30000);window.addEventListener('online',ping);window.add
 let PW='',UN='',DATA=null,STATE={};
 const N=l=>({l:l,t:'n'}),D=l=>({l:l,t:'date'}),M=l=>({l:l,t:'month'}),T=l=>({l:l,t:'text'});
 const BILL=[N('Quotations'),N('LP'),N('Gate pass'),N('Invoices'),N('E-way bills'),N('E-invoices')];
+const ID_FIELDS={
+  'BDT-04':[N('Builties tracked')],
+  'BDT-05':[N('Freight bills checked'),N('TDS entries')],
+  'BDT-06':[N('Statements filed')],
+  'BDT-07':[N('Bills paid')],
+  'BDT-08':[N('Entries made')],
+  'BDT-09':[N('Entries made')],
+  'BDT-10':[N('ORC invoices'),N('Debit notes')],
+  'BDT-11':[D('Paid on')],
+  'BDT-12':[N('Bills paid')],
+  'BDT-13':[N('Payments made')],
+  'DRB-02':[N('Deliveries dispatched')],
+  'NSH-01':[D('Printed on')],
+  'NSH-07':[N('Entries updated')],
+  'NSH-08':[N('Gate pass'),N('LP')],
+  'NSH-09':[N('Printed')],
+  'PBT-02':[N('Locations recharged')],
+  'PCH-03':[N('Vouchers checked')],
+  'PCH-06':[N('Entries made')],
+  'PCH-07':[N('Ledgers created'),N('Items created')],
+  'PCH-08':[N('Errors found'),N('Errors corrected')],
+  'PCH-10':[N('FOC bills')],
+  'PCH-11':[N('Enquiries followed up')],
+  'RBT-03':[N('Uploads made')],
+  'RBT-05':[N('Entries made')],
+  'RBT-06':[N('Entries made')],
+  'RBT-07':[N('Entries made')],
+  'RHM-01':[N('Bills checked')],
+  'RHM-02':[N('Entries made')],
+  'RHM-03':[N('Entries made')],
+  'RHM-05':[N('Statements filed')],
+  'RHM-06':[D('Checked till')],
+  'RHM-07':[N('Entries made')],
+  'RHM-08':[N('Entries made')],
+  'RHM-10':[D('Balanced till')],
+  'RNS-03':[N('Entries made')],
+  'RNS-04':[N('Transactions entered')],
+  'SCH-02':[N('Entries made')],
+  'SCH-03':[N('Vouchers checked')],
+  'SHR-02':[N('Dispatches made')],
+  'SHR-03':[N('Deliveries made')],
+  'SHR-04':[N('Transfers made')],
+  'SHR-05':[N('Items checked')],
+};
 const HIDE=[];
 function cfgFor(t){
     const x=t.task,br=f=>['Guwahati','Jorabat'].map(b=>({k:b,f:f}));
+  if(ID_FIELDS[t.id])return [{k:'',f:ID_FIELDS[t.id]}];
   if(/credit card/i.test(x))return [{k:'',f:[M('Tallied till month'),T('Card holder')]}];
   if(/day book and documents submitted/i.test(x))return [{k:'',f:[D('Submitted on'),T('Documents submitted')]}];
   if(/day book and documents received/i.test(x))return [{k:'',f:[D('Received on'),T('Documents received')]}];
@@ -254,7 +299,7 @@ async function loadAdmin(){
   $('sum').innerHTML='';const ch=document.createElement('div');ch.className='chips';
   [r.today+(r.today===iso(new Date())?' (today)':' (past day)'),up+' of '+r.people.length+' updated',r.queue.length+' waiting for you'].forEach(t=>{const s=document.createElement('span');s.className='chip';s.textContent=t;ch.appendChild(s)});$('sum').appendChild(ch);
   const T=$('ppl');T.innerHTML='<tr><th>Name</th><th>Updated</th><th>Done</th><th>Pending</th></tr>';
-  r.people.forEach(p=>{const tr=document.createElement('tr');[p.name,p.updated?'Yes':'No',p.done,p.pending].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i==1)td.className=p.updated?'yes':'no';tr.appendChild(td)});T.appendChild(tr)});
+  r.people.slice().sort((a,b)=>(b.updated-a.updated)).forEach(p=>{const tr=document.createElement('tr');[p.name,p.updated?'Yes':'No',p.done,p.pending].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i==1)td.className=p.updated?'yes':'no';tr.appendChild(td)});T.appendChild(tr)});
   drawReports(r);
   const R=$('rep');R.innerHTML='';const labs=r.labels||[],names=Object.keys(r.report||{});
   if(!names.length)R.innerHTML='<tr><td>No counts submitted today.</td></tr>';else{
