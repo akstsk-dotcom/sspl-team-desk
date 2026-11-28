@@ -158,6 +158,16 @@ let PW='',UN='',DATA=null,STATE={};
 const N=l=>({l:l,t:'n'}),D=l=>({l:l,t:'date'}),M=l=>({l:l,t:'month'}),T=l=>({l:l,t:'text'});
 const BILL=[N('Quotations'),N('LP'),N('Gate pass'),N('Invoices'),N('E-way bills'),N('E-invoices')];
 const ID_FIELDS={
+  'SKS-01':[T('What was done in SixOrbit today'),T('Assigned by'),T('Bugs or errors found'),T('Updates made')],
+  'SKS-02':[N('Number of queries'),T('Assigned by')],
+  'SKS-03':[T('Assigned by'),N('Minutes spent')],
+  'SKS-04':[T('Progress today'),T('Assigned by'),N('Minutes spent')],
+  'SKS-05':[N('Number of customers'),T('Assigned by'),N('Minutes spent')],
+  'SKS-06':[T('Assigned by'),T('Trained whom'),N('Minutes spent')],
+  'SKS-07':[T('Status'),D('Next follow-up date'),T('Assigned by'),N('Minutes spent')],
+  'SKS-08':[T('Status'),T('Assigned by'),N('Minutes spent')],
+  'SKS-09':[N('Number of transactions'),N('Minutes spent'),T('Assigned by')],
+  'SKS-10':[T('What was updated today'),T('Assigned by')],
   'BDT-04':[N('Builties tracked')],
   'BDT-05':[N('Freight bills checked'),N('TDS entries')],
   'BDT-06':[N('Statements filed')],
