@@ -168,7 +168,11 @@ function cfgFor(t){
   if(/gate pass.*tally|tally.*invoice/i.test(x)&&/guwahati and jorabat/i.test(x))return br([N('Gate pass'),N('LP'),N('Invoices tallied today')]);
   if(/serial/i.test(x)&&/sl no|invoice no/i.test(x))return br([D('Reconciled till')]);
   if(/serial/i.test(x))return [{k:'',f:[D('Serial nos tracked till')]}];
-  if(/quantity tally|bill no\. (written|mentioned)/i.test(x))return [{k:'',f:[N('LP'),N('Gate pass')]}];
+  if(/quantity tally|quantity match|bill no\. (written|mentioned)/i.test(x))return [{k:'',f:[N('LP'),N('Gate pass')]}];
+  if(/\bgrn\b/i.test(x))return [{k:'',f:[N('GRNs made')]}];
+  if(/bill filing/i.test(x))return [{k:'',f:[N('Bills filed')]}];
+  if(/printing of/i.test(x))return [{k:'',f:[N('Printed')]}];
+  if(/bundles/i.test(x))return [{k:'',f:[N('Bundles received')]}];
   if(/sales register/i.test(x))return [{k:'',f:[D('Updated till'),T('Salesperson names updated'),D('Updated on')]}];
   if(/receiving copy/i.test(x))return [{k:'',f:[N('Copies received (this month)'),N('Copies pending (this month)')]}];
   if(/pi checking|outside purchase/i.test(x)&&/checking/i.test(x)||/outside entries/i.test(x))return [{k:'',f:[N('PI checking count'),N('Outside purchase entries - Tally'),N('Outside purchase entries - Six Orbit')]}];
