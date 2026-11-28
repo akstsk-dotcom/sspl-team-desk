@@ -117,7 +117,7 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:10px 0 30px}
    <div id="homeLists"></div>
   </div>
   <div id="pUpdate" class="hide"><div class="banner hide" id="ubanner"><div class="ico red" style="margin:0">&#9888;</div><div style="flex:1"><b id="ubt"></b><small id="ubs"></small></div></div>
-   <div class="card"><label id="elab">Employee</label><select id="emp"></select><div style="margin-top:12px"><label>Report for date (yesterday or earlier is fine)</label><input type="date" id="rdate"></div></div>
+   <div class="card"><label id="elab">Employee</label><select id="emp"></select><div style="margin-top:12px"><label>Report for date</label><input type="date" id="rdate"><small id="rdatehint" style="display:block;color:var(--mu);margin-top:4px"></small></div></div>
    <div class="tasks" id="tasks"></div>
    <div style="margin-top:12px"><button class="ghost" id="addt" type="button" style="width:100%;border-style:dashed">+ Add task</button></div>
    <div class="card" style="margin-top:14px"><button class="pri" id="send" style="width:100%">Submit today's update</button><div id="smsg"></div></div></div>
@@ -355,9 +355,10 @@ async function loadRem(){
   tbl($('rdaily'),['Task','Owner','Checker'],r.daily.map(i=>[i.task,i.emp,i.checker]));
 }
 function iso(d){const z=d.getTimezoneOffset();return new Date(d.getTime()-z*60000).toISOString().slice(0,10)}
-function setDates(){const t=new Date(),m=new Date(t.getTime()-7*864e5);$('rdate').value=iso(t);$('rdate').max=iso(t);$('rdate').min=iso(m);$('adate').value=iso(t);$('adate').max=iso(t)}
+function setDates(){const t=new Date(),back=IS_ADMIN?60:2,m=new Date(t.getTime()-back*864e5);$('rdate').value=iso(t);$('rdate').max=iso(t);$('rdate').min=iso(m);$('adate').value=iso(t);$('adate').max=iso(t);
+  const hint=document.getElementById('rdatehint');if(hint)hint.textContent=IS_ADMIN?'As admin you can enter for any of the last 60 days on behalf of an employee.':'You can report for today or the last 2 days. Ask Ankit to enter it for you if it is older.'}
 function shift(n){const d=new Date($('adate').value+'T00:00:00');d.setDate(d.getDate()+n);if(iso(d)>iso(new Date()))return;$('adate').value=iso(d);loadAdmin()}
-setDates();$('adate').onchange=loadAdmin;$('aprev').onclick=()=>shift(-1);$('anext').onclick=()=>shift(1);$('atoday').onclick=()=>{$('adate').value=iso(new Date());loadAdmin()};
+$('adate').onchange=loadAdmin;$('aprev').onclick=()=>shift(-1);$('anext').onclick=()=>shift(1);$('atoday').onclick=()=>{$('adate').value=iso(new Date());loadAdmin()};
 /* ===== Team Desk: login, tabs, My Desk, popups, install ===== */
 let DESK=null,IS_ADMIN=false;
 const SHOWN={today:0,report:0},EVERY={today:45*60e3,report:30*60e3};
@@ -370,7 +371,7 @@ async function login(){
     $('login').classList.add('hide');$('app').classList.remove('hide');
     $('tAdm').classList.toggle('hide',!IS_ADMIN);$('tRem').classList.toggle('hide',!IS_ADMIN);
     $('hsub').textContent='Signed in as '+r.me+'. Daily report by 8 pm (or 10 am next day).';
-    buildEmp();tab('home');await loadDesk(true);
+    buildEmp();setDates();tab('home');await loadDesk(true);
   }catch(e){note($('lmsg'),'No connection. Check internet and try again.','err')}
   finally{$('go').disabled=false}
 }
