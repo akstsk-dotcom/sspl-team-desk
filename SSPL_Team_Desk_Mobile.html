@@ -175,7 +175,7 @@ async function ping(){try{const r=await fetch(URL_);const j=await r.json();setLi
 ping();setInterval(ping,30000);window.addEventListener('online',ping);window.addEventListener('offline',()=>setLive(false));
 let PW='',UN='',DATA=null,STATE={};
 const N=l=>({l:l,t:'n'}),D=l=>({l:l,t:'date'}),M=l=>({l:l,t:'month'}),T=l=>({l:l,t:'text'});
-const BILL=[N('Quotations'),N('LP'),N('Gate pass'),N('Invoices'),N('E-way bills'),N('E-invoices')];
+const BILL=[N('Quotations'),N('LP'),N('Gate pass'),N('Invoices'),T('Invoice numbers (comma-separated)'),N('Credit notes'),T('CN numbers (comma-separated)'),N('E-way bills'),N('E-invoices')];
 const ID_FIELDS={
   'SKS-01':[T('What was done in SixOrbit today'),T('Assigned by'),T('Bugs or errors found'),T('Updates made')],
   'SKS-02':[N('Number of queries'),T('Assigned by')],

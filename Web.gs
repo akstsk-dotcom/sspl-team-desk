@@ -196,7 +196,7 @@ function adminData_(ss, date) {
   // billing / output report: per person, per counted field, today (numbers only)
   const rep = {}, labels = {};
   log.forEach(r => { const d = parse(r); Object.keys(d).forEach(k => { if (typeof d[k] !== 'number') return;
-    if (!/(lp|gate pass|invoice|quotation|e-way|e-invoice|entries|pi |purchase)/i.test(k)) return;
+    if (!/(lp|gate pass|invoice|quotation|e-way|e-invoice|entries|pi |purchase|credit note)/i.test(k)) return;
     labels[k] = 1; rep[r[le]] = rep[r[le]] || {}; rep[r[le]][k] = (rep[r[le]][k] || 0) + d[k]; }); });
   // receiving copies: latest NSH-06 entry this month
   let recv = null;
