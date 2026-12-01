@@ -83,6 +83,7 @@ a.wa,.wab{flex:none;display:inline-block;text-decoration:none;background:#25D366
 .banner b{display:block}.banner small{color:#8a2b2b}
 .tasks{display:grid;gap:12px;grid-template-columns:1fr 1fr}
 .task{background:var(--bg);border:1px solid var(--bd);border-radius:18px;padding:14px}
+.prevnote{font-size:11px;color:var(--mu);background:var(--s2);border-radius:8px;padding:6px 10px;margin:8px 0}
 .task h3{margin:0 0 2px;font-size:14px;font-weight:600}.task small{color:var(--mu)}
 .seg{display:flex;gap:6px;margin:12px 0}.seg button{flex:1;padding:10px;border:1px solid var(--bd);background:var(--s1);color:var(--mu);border-radius:12px;font-weight:700;cursor:pointer}
 .seg button.on.d{background:var(--ok);border-color:var(--ok);color:#06210f}.seg button.on.p{background:var(--warn);border-color:var(--warn);color:#2b1a00}.seg button.on.n{background:#4a5263;border-color:#4a5263;color:#fff}
@@ -270,29 +271,41 @@ function buildEmp(){
   const e=$('emp');e.innerHTML='';
   if(DATA.role!=='admin'){$('elab').textContent='Signed in as';const o=document.createElement('option');o.value=o.textContent=DATA.me;e.appendChild(o);e.disabled=true}
   else{$('elab').textContent='Employee';const o0=document.createElement('option');o0.value='';o0.textContent='Select employee';e.appendChild(o0);DATA.staff.forEach(n=>{const o=document.createElement('option');o.value=o.textContent=n;e.appendChild(o)})}
-  e.onchange=drawTasks;drawTasks();
+  e.onchange=drawTasks;drawTasks();const rd=$('rdate');if(rd&&!rd.dataset.wired){rd.dataset.wired='1';rd.onchange=drawTasks}
 }
 const ADDED=[];
 function allTasks(){const n=($('emp').value||'').toLowerCase(),out=DATA.tasks.slice();ADDED.forEach(a=>{if(n.indexOf(a.who)===0&&!out.some(t=>t.id===a.id))out.push({id:a.id,emp:$('emp').value,task:a.task,freq:a.freq})});return out}
-function drawTasks(){
+let DRAW_SEQ=0;
+async function drawTasks(){
   const n=$('emp').value,box=$('tasks');box.innerHTML='';STATE={};
   if(!n)return;
+  const mySeq=++DRAW_SEQ;
+  box.innerHTML='<div class="card">Loading...</div>';
+  let existing={};
+  try{const r=await api('forDay',{employee:n,forDate:$('rdate').value});
+    if(mySeq!==DRAW_SEQ)return;
+    if(r.ok)r.entries.forEach(e=>{existing[e.taskId]=e});
+  }catch(e){if(mySeq!==DRAW_SEQ)return}
+  box.innerHTML='';
   allTasks().filter(t=>t.emp===n&&HIDE.indexOf(t.id)<0).forEach(t=>{
     cfgFor(t).forEach(cd=>{
-      const key=t.id+(cd.k?'#'+cd.k:''),st=STATE[key]={status:'',fields:{},note:''};
-      const c=document.createElement('div');c.className='task';
+      const key=t.id+(cd.k?'#'+cd.k:''),ex=existing[key],st=STATE[key]={status:ex?ex.status:'',fields:ex?Object.assign({},ex.fields):{},note:ex?(ex.note||''):''};
+      const c=document.createElement('div');c.className='task';if(ex)c.dataset.s=st.status;
       const h=document.createElement('h3'),sm=document.createElement('small');
       h.textContent=title(t)+(cd.k?' - '+cd.k:'');sm.textContent=t.id+(t.freq?' · '+t.freq:'');c.append(h,sm);
+      if(ex){const bd=document.createElement('div');bd.className='prevnote';bd.textContent='Already recorded for this date - shown below. Saving again updates it (does not duplicate).';c.appendChild(bd)}
       const seg=document.createElement('div');seg.className='seg';const bs=[];
-      [['Done','d'],['Pending','p'],['N/A','n']].forEach((x,i)=>{const b=document.createElement('button');b.type='button';b.className=x[1];b.textContent=x[0];
+      [['Done','d'],['Pending','p'],['N/A','n']].forEach((x,i)=>{const b=document.createElement('button');b.type='button';
+        const isOn=st.status===['Done','Pending','Not applicable'][i];b.className=x[1]+(isOn?' on':'');b.textContent=x[0];
         b.onclick=()=>{bs.forEach(y=>y.classList.remove('on'));b.classList.add('on');st.status=['Done','Pending','Not applicable'][i];c.dataset.s=st.status};bs.push(b);seg.appendChild(b)});
       c.appendChild(seg);
       if(cd.f.length){const fl=document.createElement('div');fl.className='fl';
         cd.f.forEach(f=>{const w=document.createElement('div'),lb=document.createElement('label'),inp=document.createElement('input');lb.textContent=f.l;
           if(f.t==='n'){inp.type='number';inp.min='0';inp.inputMode='numeric'}else if(f.t==='date')inp.type='date';else if(f.t==='month')inp.type='month';else{inp.maxLength=100}
+          if(st.fields[f.l]!=null&&st.fields[f.l]!=='')inp.value=st.fields[f.l];
           inp.oninput=()=>{const v=inp.value;if(v==='')delete st.fields[f.l];else st.fields[f.l]=f.t==='n'?Number(v):v;if(!st.status)bs[0].click()};
           w.append(lb,inp);fl.appendChild(w)});c.appendChild(fl)}
-      const nt=document.createElement('input');nt.placeholder='Note (optional)';nt.maxLength=300;nt.oninput=()=>st.note=nt.value;c.appendChild(nt);
+      const nt=document.createElement('input');nt.placeholder='Note (optional)';nt.maxLength=300;nt.value=st.note||'';nt.oninput=()=>st.note=nt.value;c.appendChild(nt);
       box.appendChild(c);
     });
   });

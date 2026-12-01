@@ -110,6 +110,7 @@ function doPost(e) {
     else if (req.action === 'reminders' && who.role === 'admin') out = reminders_(ss, Number(req.days) || 14);
     else if (req.action === 'markSent' && who.role === 'admin') out = markSent_(ss, req.row);
     else if (req.action === 'issuePins' && who.role === 'admin') out = issuePins_(ss);
+    else if (req.action === 'forDay') out = dayLog_(ss, who, req.employee, req.forDate);
     else out = { ok: false, error: 'Not allowed' };
   } catch (err) { out = { ok: false, error: String(err) }; }
   return json_(out);
@@ -161,12 +162,35 @@ function submit_(ss, req, who) {
   return { ok: true, saved: n };
 }
 
+function dayLog_(ss, who, employee, date) {
+  const emp = String(employee || '');
+  if (who.role !== 'admin' && norm_(emp) !== norm_(who.name)) return { ok: false, error: 'Not allowed' };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) return { ok: false, error: 'Bad date' };
+  const tz = 'Asia/Kolkata';
+  const L = table_(tab_(ss, 'Daily Log')), lt = col_(L, ['timestamp', 'date', 'time'], true), le = col_(L, ['employee', 'name'], true),
+    ls = col_(L, ['status'], true), li = col_(L, ['task id', 'id'], false), ld = col_(L, ['details'], false),
+    ln = col_(L, ['note', 'remark'], false), lr = col_(L, ['report date'], false);
+  const dayOf = r => (lr >= 0 && r[lr]) ? (r[lr] instanceof Date ? Utilities.formatDate(r[lr], tz, 'yyyy-MM-dd') : String(r[lr]).slice(0, 10)) : Utilities.formatDate(new Date(r[lt]), tz, 'yyyy-MM-dd');
+  // keep only the latest row per Task ID for this employee+date, so an earlier edit doesn't win
+  const byTask = {};
+  L.rows.forEach(r => { if (!r[lt] || norm_(r[le]) !== norm_(emp) || dayOf(r) !== String(date)) return;
+    byTask[li >= 0 ? String(r[li]) : ''] = r; });
+  const entries = Object.keys(byTask).map(id => { const r = byTask[id]; let f = {};
+    try { f = ld >= 0 && r[ld] ? JSON.parse(r[ld]) : {}; } catch (e) {}
+    return { taskId: id, status: String(r[ls] || ''), fields: f, note: ln >= 0 ? String(r[ln] || '') : '' }; });
+  return { ok: true, entries: entries };
+}
+
 function adminData_(ss, date) {
   const tz = 'Asia/Kolkata', now = new Date(), today = /^\d{4}-\d{2}-\d{2}$/.test(String(date || '')) ? String(date) : Utilities.formatDate(now, tz, 'yyyy-MM-dd'), month = today.slice(0, 7);
   const L = table_(tab_(ss, 'Daily Log')), lt = col_(L, ['timestamp', 'date', 'time'], true), le = col_(L, ['employee', 'name'], true),
     ls = col_(L, ['status'], true), li = col_(L, ['task id', 'id'], false), ld = col_(L, ['details'], false), lr = col_(L, ['report date'], false);
   const dayOf = r => (lr >= 0 && r[lr]) ? (r[lr] instanceof Date ? Utilities.formatDate(r[lr], tz, 'yyyy-MM-dd') : String(r[lr]).slice(0, 10)) : Utilities.formatDate(new Date(r[lt]), tz, 'yyyy-MM-dd');
-  const log = L.rows.filter(r => r[lt] && dayOf(r) === today);
+  const logAll = L.rows.filter(r => r[lt] && dayOf(r) === today);
+  // dedupe: if a task was resubmitted (edited and saved again) the same day, keep only the latest
+  // row per employee+task so counts/reports aren't inflated by the earlier draft.
+  const dedupMap = {}; logAll.forEach(r => { dedupMap[norm_(r[le]) + '|' + (li >= 0 ? String(r[li]) : '')] = r; });
+  const log = Object.values(dedupMap);
   const parse = r => { try { return ld >= 0 && r[ld] ? JSON.parse(r[ld]) : {}; } catch (x) { return {}; } };
   // scorecard: % of the last SCORE_DAYS days (excluding today, which is still in progress) that each person
   // logged at least one entry. Also their mobile number, for the "didn't submit" WhatsApp reminder below.
