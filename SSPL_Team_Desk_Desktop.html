@@ -256,7 +256,7 @@ function cfgFor(t){
   if(/sales register/i.test(x))return [{k:'',f:[D('Updated till'),T('Salesperson names updated'),D('Updated on')]}];
   if(/receiving copy/i.test(x))return [{k:'',f:[N('Copies received (this month)'),N('Copies pending (this month)')]}];
   if(/pi checking|outside purchase/i.test(x)&&/checking/i.test(x)||/outside entries/i.test(x))return [{k:'',f:[N('PI checking count'),N('Outside purchase entries - Tally'),N('Outside purchase entries - Six Orbit')]}];
-  if(/daily list/i.test(x))return [{k:'',f:[N('Invoices'),N('E-way bills')]}];
+  if(/daily list/i.test(x))return br([N('Invoices'),N('E-way bills'),D('Checked till')]);
   if(/billing|invoice|quotation|gate pass/i.test(x)&&!/reconcil|serial|bill filing|sale bill|payment|orc invoice|enquiries|printing|exceptions/i.test(x))return [{k:'',f:BILL.concat(/cash handling|cash voucher/i.test(x)?[N('Cash book entries')]:[])}];
   if(/cash handling/i.test(x))return [{k:'',f:[N('Cash book entries')]}];
   return [{k:'',f:[]}];
