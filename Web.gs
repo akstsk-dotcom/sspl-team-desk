@@ -168,9 +168,24 @@ function adminData_(ss, date) {
   const dayOf = r => (lr >= 0 && r[lr]) ? (r[lr] instanceof Date ? Utilities.formatDate(r[lr], tz, 'yyyy-MM-dd') : String(r[lr]).slice(0, 10)) : Utilities.formatDate(new Date(r[lt]), tz, 'yyyy-MM-dd');
   const log = L.rows.filter(r => r[lt] && dayOf(r) === today);
   const parse = r => { try { return ld >= 0 && r[ld] ? JSON.parse(r[ld]) : {}; } catch (x) { return {}; } };
+  // scorecard: % of the last SCORE_DAYS days (excluding today, which is still in progress) that each person
+  // logged at least one entry. Also their mobile number, for the "didn't submit" WhatsApp reminder below.
+  const SCORE_DAYS = 14, tz2 = tz;
+  const scoreDates = []; for (let i = 1; i <= SCORE_DAYS; i++) { const d = new Date(now); d.setDate(d.getDate() - i); scoreDates.push(Utilities.formatDate(d, tz2, 'yyyy-MM-dd')); }
+  const byDay = {}; L.rows.forEach(r => { if (!r[lt]) return; const dy = dayOf(r); if (scoreDates.indexOf(dy) < 0) return; (byDay[dy] = byDay[dy] || {})[r[le]] = true; });
+  let staffMobile = {}; try { const S = table_(tab_(ss, 'Staff')), sn = col_(S, ['name', 'employee', 'staff'], true), sm = col_(S, ['mobile', 'phone', 'whatsapp', 'contact'], false);
+    if (sm >= 0) S.rows.forEach(r => { if (r[sn]) staffMobile[String(r[sn])] = digits_(r[sm]); }); } catch (e) { }
   const people = staffNames_(ss).map(n => {
     const mine = log.filter(r => r[le] === n);
-    return { name: n, updated: mine.length > 0, done: mine.filter(r => r[ls] === 'Done').length, pending: mine.filter(r => r[ls] === 'Pending').length };
+    const daysUpdated = scoreDates.filter(dy => byDay[dy] && byDay[dy][n]).length;
+    const score = Math.round(100 * daysUpdated / SCORE_DAYS);
+    const mob = staffMobile[n] || '';
+    const first = String(n).split(' ')[0];
+    const waMsg = 'Hi ' + first + ', your Team Desk report for ' + today + ' has not been submitted yet. ' +
+      'Please submit it today - this will hamper your salary and your reporting scorecard if it keeps happening. ' +
+      'Link: https://akstsk-dotcom.github.io/sspl-team-desk/';
+    const wa = (mine.length === 0 && mob.length === 10) ? 'https://wa.me/91' + mob + '?text=' + encodeURIComponent(waMsg) : '';
+    return { name: n, updated: mine.length > 0, done: mine.filter(r => r[ls] === 'Done').length, pending: mine.filter(r => r[ls] === 'Pending').length, score: score, scoreDays: SCORE_DAYS, wa: wa };
   });
   // every entry of the day (for employee-wise and task-wise reports) + master task list
   const entries = log.map(r => ({ emp: r[le], id: li >= 0 ? String(r[li]) : '', status: r[ls], details: parse(r),
