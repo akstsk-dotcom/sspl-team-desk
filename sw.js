@@ -1,5 +1,5 @@
 // Team Desk service worker: keeps the app shell available offline; data calls always go to the network.
-const C='teamdesk-v1';
+const C='teamdesk-v2';
 self.addEventListener('install',e=>{self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(self.clients.claim())});
 self.addEventListener('fetch',e=>{
