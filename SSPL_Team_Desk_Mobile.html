@@ -226,7 +226,7 @@ html[data-mode=dark] .nav{box-shadow:0 10px 30px -10px #000!important}
   </div>
   <div id="pUpdate" class="hide"><div class="banner hide" id="ubanner"><div class="ico red" style="margin:0">&#9888;</div><div style="flex:1"><b id="ubt"></b><small id="ubs"></small></div></div>
    <div class="card"><label id="elab">Employee</label><select id="emp"></select><div style="margin-top:12px"><label>Report for date</label><input type="date" id="rdate"><small id="rdatehint" style="display:block;color:var(--mu);margin-top:4px"></small></div></div>
-   <div class="card" id="absCard"><label>Not working this day?</label><div class="tnote" style="margin:-2px 0 10px">Mark absent for the date above instead of filling tasks. Admin sees it in the daily report as Absent, not as "not updated".</div><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="absWhy" style="flex:1;min-width:160px"><option>Leave</option><option>Sick leave</option><option>Holiday / week off</option><option>Official duty (outside)</option><option>Other</option></select><button class="ghost" id="absBtn" type="button">Mark absent</button></div><div id="absMsg" style="margin-top:8px"></div></div>
+   <div class="card" id="absCard"><label>Not working this day?</label><div class="tnote" style="margin:-2px 0 10px">Mark absent for the date above instead of filling tasks. Only you can mark yourself absent. Admin just sees it in the daily report as Absent, not as "not updated".</div><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="absWhy" style="flex:1;min-width:160px"><option>Leave</option><option>Sick leave</option><option>Holiday / week off</option><option>Official duty (outside)</option><option>Other</option></select><button class="ghost" id="absBtn" type="button">Mark absent</button></div><div id="absMsg" style="margin-top:8px"></div></div>
    <div class="tasks" id="tasks"></div>
    <div style="margin-top:12px"><button class="ghost" id="addt" type="button" style="width:100%;border-style:dashed">+ Add new task (not listed)</button></div>
    <div class="card" style="margin-top:14px"><button class="pri" id="send" style="width:100%">Submit today's update</button><div id="smsg"></div></div></div>
@@ -364,6 +364,7 @@ async function api(action,extra){
 function note(el,t,cls){el.innerHTML='';const d=document.createElement('div');d.className='msg '+cls;d.textContent=t;el.appendChild(d)}
 function buildEmp(){
   const e=$('emp');e.innerHTML='';
+  if(DATA.role==='admin'){const ac=$('absCard');if(ac)ac.style.display='none'}
   if(DATA.role!=='admin'){$('elab').textContent='Signed in as';const o=document.createElement('option');o.value=o.textContent=DATA.me;e.appendChild(o);e.disabled=true}
   else{$('elab').textContent='Employee';const o0=document.createElement('option');o0.value='';o0.textContent='Select employee';e.appendChild(o0);DATA.staff.forEach(n=>{const o=document.createElement('option');o.value=o.textContent=n;e.appendChild(o)})}
   e.onchange=drawTasks;drawTasks();const rd=$('rdate');if(rd&&!rd.dataset.wired){rd.dataset.wired='1';rd.onchange=drawTasks}
@@ -480,7 +481,6 @@ async function loadAdmin(){
     [p.name,p.updated?'Yes':'No',p.done,p.pending].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i==1){td.className=p.updated?'yes':'no';td.innerHTML=p.absent?'<span class="cs warn">Absent'+(p.absentWhy?' ('+p.absentWhy+')':'')+'</span>':p.updated?'<span class="cs ok">Updated</span>':'<span class="cs bad">Not updated</span>'}tr.appendChild(td)});
     const sc=document.createElement('td');sc.textContent=p.score+'%';sc.style.fontWeight='700';sc.style.color=p.score>=80?'var(--ok)':p.score>=50?'var(--warn)':'var(--bad)';tr.appendChild(sc);
     const act=document.createElement('td');
-    if(!p.updated&&!p.absent){const ab=document.createElement('button');ab.className='ghost';ab.type='button';ab.textContent='Mark absent';ab.style.marginRight='6px';ab.onclick=()=>markAbsent(p.name,$('adate').value,'Marked by admin',$('sum'),loadAdmin);act.appendChild(ab)}
     if(p.wa){const a=document.createElement('a');a.className='wa';a.target='_blank';a.rel='noopener';a.href=p.wa;a.textContent='Remind (salary/scorecard)';act.appendChild(a)}
     tr.appendChild(act);T.appendChild(tr)});
   drawReports(r);drawKpis(r);drawReco(r);

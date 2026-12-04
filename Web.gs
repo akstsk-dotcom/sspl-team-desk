@@ -135,7 +135,8 @@ function bootstrap_(ss, who) {
 function submit_(ss, req, who) {
   const emp = who.role === 'admin' ? String(req.employee || '') : who.name;
   if (staffNames_(ss).indexOf(emp) < 0) return { ok: false, error: 'Unknown employee' };
-  const rows = (req.rows || []).slice(0, 80), okStatus = ['Done', 'Pending', 'Not applicable'];
+  if (who.role === 'admin' && (req.rows || []).some(r => r && r.status === 'Absent')) return { ok: false, error: 'Only the employee can mark absent. Admin can only view.' };
+  const rows = (req.rows || []).slice(0, 80), okStatus = ['Done', 'Pending', 'Not applicable', 'Absent'];
   const log = tab_(ss, 'Daily Log');
   const hdr = log.getRange(1, 1, 1, log.getLastColumn()).getValues()[0].map(x => String(x).trim().toLowerCase());
   if (hdr.indexOf('details') < 0) log.getRange(1, log.getLastColumn() + 1).setValue('Details');
@@ -200,7 +201,7 @@ function adminData_(ss, date) {
   let staffMobile = {}; try { const S = table_(tab_(ss, 'Staff')), sn = col_(S, ['name', 'employee', 'staff'], true), sm = col_(S, ['mobile', 'phone', 'whatsapp', 'contact'], false);
     if (sm >= 0) S.rows.forEach(r => { if (r[sn]) staffMobile[String(r[sn])] = digits_(r[sm]); }); } catch (e) { }
   const people = staffNames_(ss).map(n => {
-    const mine = log.filter(r => r[le] === n);
+    const all = log.filter(r => r[le] === n), absRow = all.filter(r => r[ls] === 'Absent'), mine = all.filter(r => r[ls] !== 'Absent'), absent = absRow.length > 0 && mine.length === 0;
     const daysUpdated = scoreDates.filter(dy => byDay[dy] && byDay[dy][n]).length;
     const score = Math.round(100 * daysUpdated / SCORE_DAYS);
     const mob = staffMobile[n] || '';
@@ -208,8 +209,8 @@ function adminData_(ss, date) {
     const waMsg = 'Hi ' + first + ', your Team Desk report for ' + today + ' has not been submitted yet. ' +
       'Please submit it today - this will hamper your salary and your reporting scorecard if it keeps happening. ' +
       'Link: https://akstsk-dotcom.github.io/sspl-team-desk/';
-    const wa = (mine.length === 0 && mob.length === 10) ? 'https://wa.me/91' + mob + '?text=' + encodeURIComponent(waMsg) : '';
-    return { name: n, updated: mine.length > 0, done: mine.filter(r => r[ls] === 'Done').length, pending: mine.filter(r => r[ls] === 'Pending').length, score: score, scoreDays: SCORE_DAYS, wa: wa };
+    const wa = (mine.length === 0 && !absent && mob.length === 10) ? 'https://wa.me/91' + mob + '?text=' + encodeURIComponent(waMsg) : '';
+    return { name: n, updated: mine.length > 0, done: mine.filter(r => r[ls] === 'Done').length, pending: mine.filter(r => r[ls] === 'Pending').length, score: score, scoreDays: SCORE_DAYS, wa: wa, absent: absent, absentWhy: absent ? String(absRow[absRow.length - 1][col_(L, ['note', 'remark'], false)] || '') : '' };
   });
   // every entry of the day (for employee-wise and task-wise reports) + master task list
   const entries = log.map(r => ({ emp: r[le], id: li >= 0 ? String(r[li]) : '', status: r[ls], details: parse(r),
