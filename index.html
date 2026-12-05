@@ -621,7 +621,7 @@ function ensureClock(){let c=document.getElementById('clk');if(!c){c=document.cr
   const u=()=>{c.textContent=clockTxt().s};u();if(!window.__clk)window.__clk=setInterval(u,15000)}
 function showWelcome(done){
   const old=document.getElementById('wel');if(old)old.remove();
-  const g=greetNow(),first=String((DATA&&DATA.me)||UN||'').split(' ')[0],ms=(DESK&&DESK.missing)||[];
+  const g=greetNow(),full=String((DATA&&DATA.me)||UN||''),first=({'subal ch. das':'Das Da'})[full.toLowerCase()]||full.split(' ')[0],ms=(DESK&&DESK.missing)||[];
   let m,c='';
   if(IS_ADMIN){m='Here is your team summary for today.';}
   else if(!ms.length){m='Thank you for updating your tasks. Your effort keeps SSPL running smoothly.';c='ok'}
