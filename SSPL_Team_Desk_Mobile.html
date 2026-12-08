@@ -728,7 +728,7 @@ async function login(){
   UN=$('un').value.trim();PW=$('pw').value.trim();$('go').disabled=true;const stopG=btnBusy($('go'),'Signing in');let okG=false;
   try{const r=await api('login');
     if(!r.ok){note($('lmsg'),r.error||'Could not sign in','err');return}okG=true;
-    DATA=r;IS_ADMIN=r.role==='admin';await loadLang();$('lang').value=LANG;$('lang').onchange=()=>setLang($('lang').value);try{sessionStorage.setItem('sspl_u',UN);sessionStorage.setItem('sspl_pw',PW)}catch(e){}
+    DATA=r;IS_ADMIN=r.role==='admin';await loadLang();$('lang').value=LANG;setTimeout(()=>applyUI(document.body),300);$('lang').onchange=()=>setLang($('lang').value);try{sessionStorage.setItem('sspl_u',UN);sessionStorage.setItem('sspl_pw',PW)}catch(e){}
     $('login').classList.add('hide');$('app').classList.remove('hide');
     $('tAdm').classList.toggle('hide',!IS_ADMIN);$('tRem').classList.toggle('hide',!IS_ADMIN);
     $('hsub').textContent='Signed in as '+r.me+'. Daily report by 8 pm (or 10 am next day).';
@@ -791,7 +791,17 @@ function tl(txt,id){if(!txt||LANG==='en')return txt;const b=id?String(id).split(
   if(LANG==='hi')return t.hi||txt;if(LANG==='as')return t.as||txt;return [txt,t.hi,t.as].filter(Boolean).join('\n')}
 async function loadLang(){try{const r=await api('lang');if(r&&r.ok){TRM={};TRT={};r.items.forEach(x=>{if(x.id)TRM[x.id]=x;TRT[nk(x.en)]=x})}}catch(e){}}
 function redrawLang(){try{if(typeof DESK!=='undefined'&&DESK)renderDesk()}catch(e){}try{if(IS_ADMIN)drawAdminHome()}catch(e){}try{if($('emp').value)drawTasks()}catch(e){}try{if(IS_ADMIN&&!$('pRem').classList.contains('hide'))loadRem()}catch(e){}}
-function setLang(v){LANG=v;try{localStorage.setItem('sspl_lang',v)}catch(e){};redrawLang()}
+function setLang(v){LANG=v;setTimeout(()=>applyUI(document.body),0);try{localStorage.setItem('sspl_lang',v)}catch(e){};redrawLang()}
+
+
+const UID={"Home": ["होम", "ঘৰ"], "Report": ["रिपोर्ट", "প্ৰতিবেদন"], "My tasks": ["मेरे काम", "মোৰ কাম"], "Follow-ups": ["फ़ॉलो-अप", "ফলো-আপ"], "Admin": ["एडमिन", "এডমিন"], "Reminders": ["रिमाइंडर", "ৰিমাইণ্ডাৰ"], "Sign out": ["साइन आउट", "চাইন আউট"], "Employee": ["कर्मचारी", "কৰ্মচাৰী"], "Select employee": ["कर्मचारी चुनें", "কৰ্মচাৰী বাছনি কৰক"], "Signed in as": ["लॉग इन:", "লগ ইন:"], "REPORT FOR DATE": ["रिपोर्ट की तारीख", "প্ৰতিবেদনৰ তাৰিখ"], "Not working this day?": ["आज काम पर नहीं हैं?", "আজি কামত নাই নেকি?"], "Mark absent": ["अनुपस्थित दर्ज करें", "অনুপস্থিত চিহ্নিত কৰক"], "Leave": ["छुट्टी", "ছুটী"], "+ Add new task (not listed)": ["+ नया काम जोड़ें (सूची में नहीं)", "+ নতুন কাম যোগ কৰক (তালিকাত নাই)"], "Submit today's update": ["आज की रिपोर्ट जमा करें", "আজিৰ প্ৰতিবেদন জমা দিয়ক"], "Dark mode": ["डार्क मोड", "ডাৰ্ক মোড"], "Light mode": ["लाइट मोड", "লাইট মোড"], "Theme": ["थीम", "থীম"], "Done": ["हो गया", "সম্পন্ন"], "Pending": ["बाकी", "বাকী"], "N/A": ["लागू नहीं", "প্ৰযোজ্য নহয়"], "Not applicable": ["लागू नहीं", "প্ৰযোজ্য নহয়"], "Today": ["आज", "আজি"], "Tomorrow": ["कल", "কাইলৈ"], "Daily": ["रोज़", "প্ৰতিদিন"], "Remove": ["हटाएँ", "আঁতৰাওক"], "Loading...": ["लोड हो रहा है...", "লোড হৈ আছে..."], "Upcoming reminders (next 14 days)": ["आने वाले रिमाइंडर (अगले 14 दिन)", "আগন্তুক ৰিমাইণ্ডাৰ (পৰৱৰ্তী ১৪ দিন)"], "Task": ["काम", "কাম"], "Owner": ["ज़िम्मेदार", "দায়িত্বত"], "Checker": ["जाँचने वाला", "পৰীক্ষক"], "Due": ["देय", "নিৰ্ধাৰিত"], "Remind on": ["याद दिलाएँ", "মনে পেলাওক"], "TASK": ["काम", "কাম"], "OWNER": ["ज़िम्मेदार", "দায়িত্বত"], "DUE": ["देय", "নিৰ্ধাৰিত"], "DUE TODAY & COMING UP": ["आज और आगे देय", "আজি আৰু আগন্তুক"], "QUICK ACTIONS": ["त्वरित कार्य", "দ্ৰুত কাৰ্য"], "Reminders & approvals": ["रिमाइंडर और अनुमोदन", "ৰিমাইণ্ডাৰ আৰু অনুমোদন"], "Daily report / PDF": ["दैनिक रिपोर्ट / PDF", "দৈনিক প্ৰতিবেদন / PDF"], "Enter report for staff": ["स्टाफ़ की रिपोर्ट दर्ज करें", "কৰ্মীৰ প্ৰতিবেদন প্ৰবিষ্ট কৰক"], "Everyone has reported.": ["सभी ने रिपोर्ट दे दी है।", "সকলোৱে প্ৰতিবেদন দিছে।"], "Task done / to do": ["किया गया / करने वाला काम", "কৰা / কৰিবলগীয়া কাম"], "Add every task of this slot.": ["इस स्लॉट का हर काम जोड़ें।", "এই স্লটৰ প্ৰতিটো কাম যোগ কৰক।"]};let UIL=new WeakMap();
+function uiTr(s){const k=s.trim();if(!k)return null;const d=UID[k];if(!d)return null;const v=LANG==='hi'?d[0]:LANG==='as'?d[1]:null;return v?s.replace(k,v):null}
+function applyUI(root){if(!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),L=[];while(w.nextNode())L.push(w.currentNode);
+  L.forEach(n=>{const p=n.parentNode;if(!p||/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName))return;if(!UIL.has(n))UIL.set(n,n.nodeValue);const o=UIL.get(n);
+    if(UID[o.trim()]&&n.nodeValue!==o&&!Object.values(UID).some(d=>o===d[0]||o===d[1])){}
+    const t=uiTr(o);const nv=t==null?o:t;if(n.nodeValue!==nv){UIB=true;n.nodeValue=nv;UIB=false}});}
+let UIB=false,UIT=null;
+new MutationObserver(()=>{if(UIB)return;clearTimeout(UIT);UIT=setTimeout(()=>applyUI(document.body),60)}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 async function loadDesk(first){
