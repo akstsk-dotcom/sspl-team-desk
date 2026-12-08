@@ -783,7 +783,8 @@ let LANG=(function(){try{return localStorage.getItem('sspl_lang')||'all'}catch(e
 const nk=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
 function tl(txt,id){if(!txt||LANG==='en')return txt;const b=id?String(id).split('#')[0]:'';const t=(b&&TRM[b])||TRT[nk(txt)];if(!t)return txt;
   if(LANG==='hi')return t.hi||txt;if(LANG==='as')return t.as||txt;return [txt,t.hi,t.as].filter(Boolean).join('\n')}
-async function loadLang(){try{const r=await api('lang');if(r&&r.ok){TRM={};TRT={};r.items.forEach(x=>{if(x.id)TRM[x.id]=x;TRT[nk(x.en)]=x})}}catch(e){}}
+async function loadLang(){let m='';try{const r=await api('lang');if(r&&r.ok){TRM={};TRT={};r.items.forEach(x=>{if(x.id)TRM[x.id]=x;TRT[nk(x.en)]=x});if(!r.items.length)m='No Hindi/Assamese text found in the Tasks tab (check the Hindi and Assamese columns)'}else m='Translations: '+((r&&r.error)||'server did not return them - redeploy Web.gs')}catch(e){m='Translations could not load: '+e.message}
+  let sp=document.getElementById('langmsg');if(!sp){sp=document.createElement('div');sp.id='langmsg';sp.style.cssText='font-size:11px;color:#c0392b;padding:2px 12px';const l=document.getElementById('lang');if(l&&l.parentNode)l.parentNode.insertBefore(sp,l.nextSibling)}sp.textContent=m}
 function redrawLang(){try{if(typeof DESK!=='undefined'&&DESK)renderDesk()}catch(e){}try{if(IS_ADMIN)drawAdminHome()}catch(e){}try{if($('emp').value)drawTasks()}catch(e){}try{if(IS_ADMIN&&!$('pRem').classList.contains('hide'))loadRem()}catch(e){}}
 function setLang(v){LANG=v;setTimeout(()=>applyUI(document.body),0);try{localStorage.setItem('sspl_lang',v)}catch(e){};redrawLang()}
 
