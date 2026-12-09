@@ -469,6 +469,8 @@ const ID_FIELDS={
   'ANS-01':[N('Quotations'),N('No. of invoice entries'),N('No. of LP entries'),N('No. of gate pass entries'),N('E-way bills'),N('E-invoices')],
   'SHB-01':[N('Quotations'),N('No. of invoice entries'),N('No. of LP entries'),N('No. of gate pass entries'),N('E-way bills'),N('E-invoices')],
   'SHB-03':[N('Contra entries'),N('Receipt entries')],
+  'SHB-06':[D('Bunch prepared for date')],
+  'BDT-14':[N('Items created'),N('Ledgers created')],
   'ANS-03':[N('Six Orbit invoices (Jorabat) today'),N('Entered in Tally today'),N('Pending to enter')],
 };
 const HIDE=[];
@@ -784,7 +786,7 @@ async function drawAdminHome(){
     if(!S.day&&r.ok&&!r.people.some(p=>p.updated)){const y=new Date();y.setDate(y.getDate()-1);const r2=await api('admin',{date:iso(y)});if(r2.ok&&r2.people.some(p=>p.updated)){r=r2;day=iso(y)}}}
   catch(e){box.innerHTML='<div class="ah-c">Could not load team data. Check connection.</div>';return}
   if(!r||!r.ok){box.innerHTML='<div class="ah-c">'+((r&&r.error)||'Could not load')+'</div>';return}
-  const TEAMW=['chandan','lohit deka','randhir singh','samir'],TEAMB=['anshumoni','shabnam','purnima','shreya','sahabaj','neha','ritumoni'];const teamOf=n=>{n=String(n).toLowerCase();return TEAMW.includes(n)?'wh':TEAMB.includes(n.split(' ')[0])?'bl':'ac'};const inT=n=>S.team==='all'||teamOf(n)===S.team;
+  const TEAMW=['chandan','lohit deka','randhir singh','samir'],TEAMB=['anshumoni','shabnam'];const teamOf=n=>{n=String(n).toLowerCase();return TEAMW.includes(n)?'wh':TEAMB.includes(n)?'bl':'ac'};const inT=n=>S.team==='all'||teamOf(n)===S.team;
   let TR=null;try{const t=await api('trend',{days:14});if(t&&t.ok){TR=t;TR.rows=TR.rows.filter(x=>inT(x.name))}}catch(e){}
   const P=r.people.filter(p=>inT(p.name)),ab=P.filter(p=>p.absent),up=P.filter(p=>p.updated),not=P.filter(p=>!p.updated&&!p.absent);
   const ents=(r.entries||[]).filter(e=>e.id!=='ABSENT'),dn=ents.filter(e=>e.status==='Done').length,pc=ents.length?Math.round(100*dn/ents.length):0;
