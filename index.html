@@ -718,7 +718,7 @@ async function loadRem(){
   tbl($('rdaily'),['Task','Owner','Checker'],r.daily.map(i=>[tl(i.task,i.id),i.emp,i.checker]));
 }
 function iso(d){const z=d.getTimezoneOffset();return new Date(d.getTime()-z*60000).toISOString().slice(0,10)}
-function setDates(){const t=new Date(),back=IS_ADMIN?60:2,m=new Date(t.getTime()-back*864e5);$('rdate').value=iso(t);$('rdate').max=iso(t);$('rdate').min=iso(m);$('adate').value=iso(t);$('adate').max=iso(t);
+function setDates(){const t=new Date(),back=IS_ADMIN?60:(iso(t)<='2026-12-17'?20:2),m=new Date(t.getTime()-back*864e5);$('rdate').value=iso(t);$('rdate').max=iso(t);$('rdate').min=iso(m);$('adate').value=iso(t);$('adate').max=iso(t);
   const hint=document.getElementById('rdatehint');if(hint)hint.textContent=IS_ADMIN?'As admin you can enter for any of the last 60 days on behalf of an employee.':'You can report for today or the last 2 days. Ask Ankit to enter it for you if it is older.'}
 function shift(n){const d=new Date($('adate').value+'T00:00:00');d.setDate(d.getDate()+n);if(iso(d)>iso(new Date()))return;$('adate').value=iso(d);loadAdmin()}
 $('adate').onchange=loadAdmin;$('aprev').onclick=()=>shift(-1);$('anext').onclick=()=>shift(1);$('atoday').onclick=()=>{$('adate').value=iso(new Date());loadAdmin()};
