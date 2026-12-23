@@ -420,6 +420,7 @@ async function ping(){try{const r=await fetch(URL_);const j=await r.json();setLi
 ping();setInterval(ping,30000);window.addEventListener('online',ping);window.addEventListener('offline',()=>setLive(false));
 let PW='',UN='',DATA=null,STATE={};
 const N=l=>({l:l,t:'n'}),D=l=>({l:l,t:'date'}),M=l=>({l:l,t:'month'}),T=l=>({l:l,t:'text'});
+const IMG=l=>({l:l,t:'img'});
 const BILL=[N('Quotations'),N('LP'),N('Gate pass'),N('Invoices'),T('Invoice numbers (comma-separated)'),N('Credit notes'),T('CN numbers (comma-separated)'),N('E-way bills'),N('E-invoices')];
 const ID_FIELDS={
   'SKS-01':[T('What was done in SixOrbit today'),T('Assigned by'),T('Bugs or errors found'),T('Updates made')],
@@ -446,7 +447,7 @@ const ID_FIELDS={
   'BDT-10':[N('ORC invoices'),N('Debit notes')],
   'BDT-11':[D('Paid on')],
   'BDT-12':[N('Bills paid')],
-  'BDT-13':[N('Payments made')],
+  'BDT-13':[N('Payments made'),IMG('Payment screenshot')],
   'DRB-02':[N('Deliveries dispatched')],
   'NSH-01':[D('Printed on')],
   'NSH-07':[N('Entries updated')],
@@ -506,7 +507,7 @@ function cfgFor(t){
   if(/bundles/i.test(x))return [{k:'',f:[N('Bundles received')]}];
   if(/sales register/i.test(x))return [{k:'',f:[D('Updated till'),T('Salesperson names updated'),D('Updated on')]}];
   if(/receiving copy/i.test(x))return [{k:'',f:[N('Copies received (this month)'),N('Copies pending (this month)')]}];
-  if(/pi checking|outside purchase/i.test(x)&&/checking/i.test(x)||/outside entries/i.test(x))return [{k:'',f:[N('PI checking count'),N('Outside purchase entries - Tally'),N('Outside purchase entries - Six Orbit')]}];
+  if(/pi checking|outside purchase/i.test(x)&&/checking/i.test(x)||/outside entries/i.test(x))return [{k:'',f:[N('PI checking count'),N('Outside purchase rate checking count'),N('Outside purchase entries - Six Orbit')]}];
   if(/daily list/i.test(x))return br([N('Invoices'),N('E-way bills'),D('Checked till')]);
   if(/billing|invoice|quotation|gate pass/i.test(x)&&!/reconcil|serial|bill filing|sale bill|payment|orc invoice|enquiries|printing|exceptions/i.test(x))return [{k:'',f:BILL.concat(/cash handling|cash voucher/i.test(x)?[N('Cash book entries')]:[])}];
   if(/cash handling/i.test(x))return [{k:'',f:[N('Cash book entries')]}];
@@ -586,6 +587,10 @@ async function drawTasks(){
       c.appendChild(seg);
       if(cd.f.length){const fl=document.createElement('div');fl.className='fl';
         cd.f.forEach(f=>{const w=document.createElement('div'),lb=document.createElement('label'),inp=document.createElement('input');lb.textContent=f.l;
+          if(f.t==='img'){const inp2=document.createElement('input');inp2.type='file';inp2.accept='image/*';inp2.multiple=true;const th=document.createElement('div');th.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:12px';
+            if(ex&&ex.fields&&ex.fields[f.l])th.textContent='Screenshot already saved. Choose new ones only to replace.';
+            inp2.onchange=async()=>{st.imgs=st.imgs||{};st.imgs[f.l]=[];th.textContent='';const fs=[...inp2.files].slice(0,5);for(const fl of fs){try{const d=await shrinkImg(fl);st.imgs[f.l].push(d);const im=document.createElement('img');im.src=d;im.style.cssText='height:54px;border-radius:6px;border:1px solid var(--bd)';th.appendChild(im)}catch(e){th.textContent='Could not read that image.'}}if(st.imgs[f.l].length&&!st.status)bs[0].click()};
+            w.append(lb,inp2,th);fl.appendChild(w);return}
           if(f.t==='n'){inp.type='number';inp.min='0';inp.inputMode='numeric'}else if(f.t==='date')inp.type='date';else if(f.t==='month')inp.type='month';else{inp.maxLength=100}
           if(st.fields[f.l]!=null&&st.fields[f.l]!=='')inp.value=st.fields[f.l];
           inp.oninput=()=>{const v=inp.value;if(v==='')delete st.fields[f.l];else st.fields[f.l]=f.t==='n'?Number(v):v;if(!st.status)bs[0].click()};
@@ -596,6 +601,7 @@ async function drawTasks(){
   });
   if(!box.children.length)box.innerHTML='<div class="card">No tasks listed for this name yet.</div>';
 }
+function shrinkImg(file){return new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{const m=1100,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',0.6))};im.src=r.result};r.readAsDataURL(file)})}
 let XN=0;
 function addExtra(){
   if(!$('emp').value)return;
@@ -619,7 +625,7 @@ async function send(){
   const fd=$('rdate').value;
   const slotKeys=Object.keys(STATE).filter(k=>STATE[k].slotTask&&((STATE[k].text||'').trim()||(STATE[k].fields['Assigned by']||'').trim()));
   for(const k of slotKeys){const x=STATE[k];if(!(x.text||'').trim()){note($('smsg'),'Slot '+x.slotLabel+': write the task name','err');return}if(!(x.fields['Assigned by']||'').trim()){note($('smsg'),'Slot '+x.slotLabel+': "Assigned by" is compulsory for every task','err');return}}
-  const rows=Object.keys(STATE).filter(k=>STATE[k].slotTask?slotKeys.indexOf(k)>=0:STATE[k].status).map(k=>{const x=STATE[k];if(x.slotTask)return {taskId:k,status:x.status,fields:Object.assign({Slot:x.slotLabel},x.fields),note:x.text.trim()};return {taskId:x.extra?'EXTRA':k,status:x.status,fields:x.fields,note:x.extra?('Extra task: '+x.name.trim()+(x.note?' | '+x.note:'')):x.note}});
+  const rows=Object.keys(STATE).filter(k=>STATE[k].slotTask?slotKeys.indexOf(k)>=0:STATE[k].status).map(k=>{const x=STATE[k];if(x.slotTask)return {taskId:k,status:x.status,fields:Object.assign({Slot:x.slotLabel},x.fields),note:x.text.trim()};return {taskId:x.extra?'EXTRA':k,status:x.status,fields:x.fields,images:Object.keys(x.imgs||{}).reduce((o,l)=>o.concat(x.imgs[l].map(d=>({label:l,data:d}))),[]),note:x.extra?('Extra task: '+x.name.trim()+(x.note?' | '+x.note:'')):x.note}});
   if(!rows.length){note($('smsg'),'Mark at least one task','err');return}
   const missing=Object.keys(STATE).filter(k=>!STATE[k].status).length;
   $('send').disabled=true;const stopS=btnBusy($('send'),'Submitting');let okS=false;
